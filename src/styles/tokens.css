@@ -1,0 +1,192 @@
+/* ==========================================================================
+   Tokens de design do BOOKLY
+   Espelham as variáveis do Figma: Primitives, Theme / Classic · Play · Night,
+   Spacing e Radius. Os nomes semânticos (--color-*) são os mesmos nos três
+   temas; só o tema activo ([data-theme]) muda os valores.
+   ========================================================================== */
+
+:root {
+  /* ---------- Primitivas ---------- */
+  --prim-white: #ffffff;
+
+  --prim-purple-50: #f1effc;
+  --prim-purple-100: #e3dff9;
+  --prim-purple-200: #c7bff3;
+  --prim-purple-300: #a99eeb;
+  --prim-purple-400: #8878e2;
+  --prim-purple-500: #6657d9;
+  --prim-purple-600: #5444bf;
+  --prim-purple-700: #43369a;
+  --prim-purple-800: #322875;
+  --prim-purple-900: #231c52;
+
+  --prim-gold-100: #fcefd6;
+  --prim-gold-300: #f7d296;
+  --prim-gold-500: #f2b95f;
+  --prim-gold-700: #c98a22;
+
+  --prim-cream-50: #fbfaf8;
+  --prim-cream-100: #f5f3ef;
+  --prim-cream-200: #eae6df;
+  --prim-cream-300: #d9d4ca;
+
+  --prim-graphite-900: #252432;
+  --prim-graphite-800: #302f40;
+  --prim-graphite-700: #3d3c50;
+  --prim-graphite-600: #5a5970;
+  --prim-graphite-550: #6b6a80;
+  --prim-graphite-500: #7a798f;
+  --prim-graphite-400: #a09fb2;
+  --prim-graphite-300: #c4c3d0;
+
+  --prim-play-violet: #7b5cff;
+  --prim-play-violet-hover: #6847f0;
+  --prim-play-violet-subtle: #eee8ff;
+  --prim-play-coral: #ff6f61;
+  --prim-play-teal: #2bb5a0;
+  --prim-play-yellow: #ffc93c;
+  --prim-play-ink: #2a1f4d;
+  --prim-play-ink-soft: #5b4c85;
+  --prim-play-bg: #fff8ec;
+  --prim-play-bg-subtle: #ffefd0;
+  --prim-play-border: #e8dcc8;
+
+  --prim-night-bg: #17161f;
+  --prim-night-surface: #201f2b;
+  --prim-night-surface-raised: #2a2937;
+  --prim-night-border: #3a3950;
+  --prim-night-text-soft: #b9b8c9;
+  --prim-night-text-muted: #8e8da3;
+  --prim-night-subtle-brand: #2f2b4d;
+
+  --prim-green-100: #e3f5ec;
+  --prim-green-300: #6fd3a3;
+  --prim-green-500: #2e9e6b;
+  --prim-green-900: #16332a;
+  --prim-amber-100: #fff3d6;
+  --prim-amber-300: #f5c562;
+  --prim-amber-500: #d98e04;
+  --prim-amber-900: #3a2e12;
+  --prim-red-100: #fce6e8;
+  --prim-red-300: #f28b93;
+  --prim-red-500: #d64550;
+  --prim-red-900: #3b1d22;
+
+  /* ---------- Espaçamento (base de 4 px) ---------- */
+  --space-1: 4px;
+  --space-2: 8px;
+  --space-3: 12px;
+  --space-4: 16px;
+  --space-5: 20px;
+  --space-6: 24px;
+  --space-8: 32px;
+  --space-10: 40px;
+  --space-12: 48px;
+  --space-16: 64px;
+
+  /* ---------- Raios ---------- */
+  --radius-sm: 6px;
+  --radius-md: 10px;
+  --radius-lg: 14px;
+  --radius-xl: 20px;
+  --radius-full: 999px;
+
+  /* ---------- Tipografia (rem: respeita o tamanho de texto do utilizador) ---------- */
+  --font-ui: Inter, system-ui, -apple-system, 'Segoe UI', Roboto, 'Helvetica Neue', Arial, sans-serif;
+  --font-reading: Lora, Literata, Georgia, 'Times New Roman', serif;
+  --fs-caption: 0.75rem;
+  --fs-small: 0.875rem;
+  --fs-body: 1rem;
+  --fs-h3: 1.125rem;
+  --fs-h2: 1.375rem;
+  --fs-h1: 1.5rem;
+  --fs-display: 2.25rem;
+
+  /* ---------- Layout ---------- */
+  --sidebar-width: 260px;
+  --content-max: 1200px;
+  --bottom-nav-height: 64px;
+  --touch-target: 44px;
+
+  /* ---------- Tema Classic (predefinido) ---------- */
+  color-scheme: light;
+  --color-bg-app: var(--prim-cream-100);
+  --color-bg-surface: var(--prim-white);
+  --color-bg-raised: var(--prim-cream-50);
+  --color-bg-subtle: var(--prim-cream-200);
+  --color-text-primary: var(--prim-graphite-900);
+  --color-text-secondary: var(--prim-graphite-600);
+  --color-text-muted: var(--prim-graphite-550);
+  --color-text-on-brand: var(--prim-white);
+  --color-text-link: var(--prim-purple-600);
+  --color-brand-primary: var(--prim-purple-500);
+  --color-brand-primary-hover: var(--prim-purple-600);
+  --color-brand-primary-subtle: var(--prim-purple-100);
+  --color-accent-gold: var(--prim-gold-500);
+  --color-accent-gold-subtle: var(--prim-gold-100);
+  --color-border-default: var(--prim-cream-300);
+  --color-border-strong: var(--prim-graphite-500);
+  --color-border-focus: var(--prim-purple-500);
+  --color-status-success: var(--prim-green-500);
+  --color-status-success-subtle: var(--prim-green-100);
+  --color-status-warning: var(--prim-amber-500);
+  --color-status-warning-subtle: var(--prim-amber-100);
+  --color-status-error: var(--prim-red-500);
+  --color-status-error-subtle: var(--prim-red-100);
+}
+
+@media (min-width: 1024px) {
+  :root {
+    --fs-h1: 1.75rem;
+  }
+}
+
+/* ---------- Tema Play ---------- */
+[data-theme='play'] {
+  color-scheme: light;
+  --color-bg-app: var(--prim-play-bg);
+  --color-bg-surface: var(--prim-white);
+  --color-bg-raised: var(--prim-white);
+  --color-bg-subtle: var(--prim-play-bg-subtle);
+  --color-text-primary: var(--prim-play-ink);
+  --color-text-secondary: var(--prim-play-ink-soft);
+  --color-text-muted: var(--prim-play-ink-soft);
+  --color-text-on-brand: var(--prim-white);
+  --color-text-link: var(--prim-play-violet-hover);
+  --color-brand-primary: var(--prim-play-violet);
+  --color-brand-primary-hover: var(--prim-play-violet-hover);
+  --color-brand-primary-subtle: var(--prim-play-violet-subtle);
+  --color-accent-gold: var(--prim-play-yellow);
+  --color-accent-gold-subtle: var(--prim-gold-100);
+  --color-border-default: var(--prim-play-border);
+  --color-border-strong: var(--prim-play-ink-soft);
+  --color-border-focus: var(--prim-play-violet);
+}
+
+/* ---------- Tema Night ---------- */
+[data-theme='night'] {
+  color-scheme: dark;
+  --color-bg-app: var(--prim-night-bg);
+  --color-bg-surface: var(--prim-night-surface);
+  --color-bg-raised: var(--prim-night-surface-raised);
+  --color-bg-subtle: var(--prim-night-surface-raised);
+  --color-text-primary: var(--prim-cream-100);
+  --color-text-secondary: var(--prim-night-text-soft);
+  --color-text-muted: var(--prim-night-text-muted);
+  --color-text-on-brand: var(--prim-night-bg);
+  --color-text-link: var(--prim-purple-300);
+  --color-brand-primary: var(--prim-purple-400);
+  --color-brand-primary-hover: var(--prim-purple-300);
+  --color-brand-primary-subtle: var(--prim-night-subtle-brand);
+  --color-accent-gold: var(--prim-gold-500);
+  --color-accent-gold-subtle: var(--prim-amber-900);
+  --color-border-default: var(--prim-night-border);
+  --color-border-strong: var(--prim-night-text-muted);
+  --color-border-focus: var(--prim-purple-300);
+  --color-status-success: var(--prim-green-300);
+  --color-status-success-subtle: var(--prim-green-900);
+  --color-status-warning: var(--prim-amber-300);
+  --color-status-warning-subtle: var(--prim-amber-900);
+  --color-status-error: var(--prim-red-300);
+  --color-status-error-subtle: var(--prim-red-900);
+}

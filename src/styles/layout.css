@@ -1,0 +1,126 @@
+/* Estrutura da aplicação: mobile first.
+   < 1024 px → barra superior + navegação inferior
+   ≥ 1024 px → sidebar + área de conteúdo */
+
+.app-shell {
+  display: flex;
+  flex-direction: column;
+  min-height: 100vh;
+  min-height: 100dvh;
+}
+
+.app-body {
+  display: flex;
+  flex-direction: column;
+  flex: 1;
+  min-width: 0;
+}
+
+.skip-link {
+  position: absolute;
+  top: -100px;
+  left: var(--space-4);
+  z-index: 100;
+  padding: var(--space-2) var(--space-4);
+  border-radius: var(--radius-md);
+  background: var(--color-brand-primary);
+  color: var(--color-text-on-brand);
+  font-weight: 600;
+  text-decoration: none;
+}
+
+.skip-link:focus {
+  top: var(--space-2);
+}
+
+.sidebar {
+  display: none;
+}
+
+.topbar {
+  position: sticky;
+  top: 0;
+  z-index: 10;
+  display: flex;
+  align-items: center;
+  min-height: 56px;
+  padding: env(safe-area-inset-top) var(--space-4) 0;
+  background: var(--color-bg-app);
+  border-bottom: 1px solid var(--color-border-default);
+}
+
+.brand-link {
+  display: inline-flex;
+  align-items: flex-end;
+  text-decoration: none;
+}
+
+.app-main {
+  flex: 1;
+  padding: var(--space-6) var(--space-4)
+    calc(var(--bottom-nav-height) + var(--space-8) + env(safe-area-inset-bottom));
+}
+
+.app-main:focus {
+  outline: none;
+}
+
+.app-main__inner {
+  max-width: var(--content-max);
+  margin: 0 auto;
+}
+
+.bottom-nav {
+  position: fixed;
+  left: 0;
+  right: 0;
+  bottom: 0;
+  z-index: 20;
+  padding-bottom: env(safe-area-inset-bottom);
+  background: var(--color-bg-surface);
+  border-top: 1px solid var(--color-border-default);
+}
+
+.bottom-nav .nav-list {
+  display: grid;
+  grid-template-columns: repeat(5, minmax(0, 1fr));
+}
+
+/* Tablet */
+@media (min-width: 600px) {
+  .app-main {
+    padding-left: var(--space-6);
+    padding-right: var(--space-6);
+  }
+}
+
+/* Desktop */
+@media (min-width: 1024px) {
+  .app-shell {
+    flex-direction: row;
+  }
+
+  .sidebar {
+    display: flex;
+    flex-direction: column;
+    gap: var(--space-8);
+    position: sticky;
+    top: 0;
+    flex: none;
+    width: var(--sidebar-width);
+    height: 100vh;
+    height: 100dvh;
+    padding: var(--space-8) var(--space-4);
+    background: var(--color-bg-surface);
+    border-right: 1px solid var(--color-border-default);
+  }
+
+  .topbar,
+  .bottom-nav {
+    display: none;
+  }
+
+  .app-main {
+    padding: var(--space-10);
+  }
+}

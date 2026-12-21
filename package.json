@@ -1,0 +1,19 @@
+{
+  "name": "bookly",
+  "version": "0.1.0",
+  "private": true,
+  "description": "BOOKLY — biblioteca digital e leitor de e-books. Mobile first, sem backend.",
+  "type": "module",
+  "engines": {
+    "node": ">=20.19.0"
+  },
+  "scripts": {
+    "dev": "vite",
+    "build": "vite build",
+    "preview": "vite preview",
+    "check": "node scripts/check-project.mjs"
+  },
+  "devDependencies": {
+    "vite": "^7.0.0"
+  }
+}
