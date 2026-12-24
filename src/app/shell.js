@@ -2,6 +2,7 @@ import { APP } from './config.js';
 import { h } from '../components/dom.js';
 import { Wordmark } from '../components/wordmark.js';
 import { NavList, setActiveNav } from '../components/nav.js';
+import { icon } from '../components/icons.js';
 
 // Estrutura base: sidebar (desktop), barra superior e navegação inferior (mobile)
 // e a área de conteúdo onde cada página é desenhada.
@@ -31,7 +32,17 @@ export function createShell(root, routes) {
     brand(),
     h('nav', { 'aria-label': 'Navegação lateral' }, NavList(routes, 'sidebar'))
   );
-  const topbar = h('header', { class: 'topbar' }, brand());
+  const settingsAction = h(
+    'a',
+    {
+      class: 'topbar__action',
+      href: '#/definicoes',
+      'aria-label': 'Definições'
+    },
+    icon('settings', 24)
+  );
+
+  const topbar = h('header', { class: 'topbar' }, brand(), settingsAction);
   const bottomNav = h('nav', { class: 'bottom-nav', 'aria-label': 'Navegação inferior' }, NavList(routes, 'bottom'));
 
   root.replaceChildren(

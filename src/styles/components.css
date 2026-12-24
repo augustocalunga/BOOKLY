@@ -3,8 +3,6 @@
 /* ---------- Wordmark ---------- */
 .wordmark {
   display: inline-flex;
-  align-items: flex-end;
-  gap: 0.05em;
   font-size: 1.75rem;
   font-weight: 800;
   line-height: 1;
@@ -16,13 +14,28 @@
   font-size: 2.25rem;
 }
 
-.wordmark__dot {
-  flex: none;
-  width: 0.2em;
-  height: 0.2em;
-  margin-bottom: 0.12em;
-  border-radius: 50%;
-  background: var(--color-accent-gold);
+/* ---------- Acção no cabeçalho ---------- */
+.topbar__action {
+  display: grid;
+  place-items: center;
+  min-width: var(--touch-target);
+  min-height: var(--touch-target);
+  padding: var(--space-2);
+  border-radius: var(--radius-md);
+  color: var(--color-text-secondary);
+  text-decoration: none;
+}
+
+.topbar__action svg {
+  width: 24px;
+  height: 24px;
+}
+
+@media (hover: hover) {
+  .topbar__action:hover {
+    background: var(--color-bg-subtle);
+    color: var(--color-text-primary);
+  }
 }
 
 /* ---------- Navegação ---------- */
@@ -258,4 +271,123 @@
   align-items: center;
   min-height: var(--touch-target);
   font-weight: 600;
+}
+
+/* ---------- Botão primário ---------- */
+.btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-height: var(--touch-target);
+  padding: var(--space-3) var(--space-6);
+  border: none;
+  border-radius: var(--radius-lg);
+  font-size: var(--fs-body);
+  font-weight: 600;
+  text-decoration: none;
+  cursor: pointer;
+}
+
+.btn:disabled {
+  opacity: 0.5;
+  cursor: not-allowed;
+}
+
+.btn--primary {
+  background: var(--color-brand-primary);
+  color: var(--color-text-on-brand);
+}
+
+.btn--primary:not(:disabled):hover {
+  background: var(--color-brand-primary-hover);
+}
+
+.btn--primary:focus-visible {
+  outline: 2px solid var(--color-border-focus);
+  outline-offset: 2px;
+}
+
+/* ---------- Ecrã de boas-vindas ---------- */
+.welcome {
+  display: grid;
+  place-items: center;
+  min-height: 100vh;
+  min-height: 100dvh;
+  padding: var(--space-6);
+  background: var(--color-bg-app);
+}
+
+.welcome__card {
+  width: 100%;
+  max-width: 340px;
+  padding: var(--space-10) var(--space-8);
+  border-radius: var(--radius-xl);
+  background: var(--color-bg-surface);
+  border: 1px solid var(--color-border-default);
+  text-align: center;
+}
+
+.welcome__brand {
+  margin-bottom: var(--space-8);
+}
+
+.welcome__brand .wordmark {
+  font-size: 2.5rem;
+}
+
+.welcome__lead {
+  margin-bottom: var(--space-6);
+  font-size: var(--fs-body);
+  color: var(--color-text-primary);
+}
+
+.welcome__field {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: var(--space-1);
+  margin-bottom: var(--space-4);
+  text-align: left;
+}
+
+.welcome__input {
+  width: 100%;
+  min-height: var(--touch-target);
+  padding: var(--space-3) var(--space-4);
+  border: 1px solid var(--color-border-default);
+  border-radius: var(--radius-lg);
+  background: var(--color-bg-app);
+  color: var(--color-text-primary);
+  font-size: var(--fs-body);
+}
+
+.welcome__input:focus {
+  outline: 2px solid var(--color-border-focus);
+  outline-offset: 2px;
+  border-color: transparent;
+}
+
+.welcome__error {
+  min-height: var(--fs-small);
+  margin: 0;
+  font-size: var(--fs-small);
+  color: var(--color-status-error);
+}
+
+.welcome__actions {
+  display: grid;
+  gap: var(--space-2);
+  margin-top: var(--space-1);
+}
+
+.welcome__note {
+  margin-top: var(--space-6);
+  font-size: var(--fs-small);
+  color: var(--color-text-muted);
+}
+
+@media (min-width: 600px) {
+  .welcome__card {
+    padding: var(--space-12) var(--space-10);
+  }
 }

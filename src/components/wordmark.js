@@ -1,12 +1,7 @@
 import { h } from './dom.js';
 
-// Wordmark tipográfico: "bookly" + ponto dourado. O texto acessível é "BOOKLY".
+// Wordmark tipográfico: "bookly", todo em minúsculas, sem ponto dourado.
+// O texto visível é também o texto acessível.
 export function Wordmark({ size = 'md' } = {}) {
-  return h(
-    'span',
-    { class: size === 'lg' ? 'wordmark wordmark--lg' : 'wordmark' },
-    h('span', { class: 'visually-hidden' }, 'BOOKLY'),
-    h('span', { 'aria-hidden': 'true' }, 'bookly'),
-    h('span', { class: 'wordmark__dot', 'aria-hidden': 'true' })
-  );
+  return h('span', { class: size === 'lg' ? 'wordmark wordmark--lg' : 'wordmark' }, 'bookly');
 }

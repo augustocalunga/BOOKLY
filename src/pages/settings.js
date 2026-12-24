@@ -4,6 +4,7 @@ import { Section } from '../components/section.js';
 import { APP } from '../app/config.js';
 import { isLocalStorageAvailable } from '../services/storage.js';
 import { openDatabase } from '../services/db.js';
+import { getUserName } from '../modules/user/index.js';
 
 const THEME_NAMES = { classic: 'Classic', play: 'Play', night: 'Night' };
 const MARKS = { ok: '✓', error: '✕', pending: '…' };
@@ -30,10 +31,23 @@ export function renderSettings() {
 
   const theme = document.documentElement.dataset.theme;
 
+  const nomeUtilizador = getUserName();
+
   return h(
     'div',
     { class: 'page' },
     PageHeader({ title: 'Definições', description: 'As opções de personalização chegam com o módulo de personalização.' }),
+    Section({
+      title: 'Perfil',
+      children: [
+        h(
+          'dl',
+          { class: 'status-list' },
+          row('Nome', nomeUtilizador || 'Não definido')
+        ),
+        h('p', { class: 'page-note' }, 'O nome é pedido no primeiro acesso e usado na saudação do ecrã inicial. A possibilidade de alterar o nome chega numa versão futura.')
+      ]
+    }),
     Section({
       title: 'Diagnóstico',
       children: [
@@ -45,7 +59,7 @@ export function renderSettings() {
           row('Tema activo', THEME_NAMES[theme] || theme),
           row('Versão', APP.version)
         ),
-        h('p', { class: 'page-note' }, 'Esta informação serve para confirmar que o dispositivo suporta o armazenamento local que o BOOKLY vai usar.')
+        h('p', { class: 'page-note' }, 'Esta informação serve para confirmar que o dispositivo suporta o armazenamento local que o bookly vai usar.')
       ]
     })
   );

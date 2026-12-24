@@ -16,6 +16,12 @@ const ICONS = {
     { cx: 14, cy: 6, r: 2 },
     { cx: 8, cy: 12, r: 2 },
     { cx: 16, cy: 18, r: 2 }
+  ],
+  // Engrenagem de 8 dentes com centro circular, inspirada na linguagem
+  // arredondada da One UI: traço contínuo de 2 px, simétrica e centrada.
+  settings: [
+    'M18.14 10.18L21.19 10.55L21.19 13.45L18.14 13.82L17.62 15.05L19.52 17.47L17.47 19.52L15.05 17.62L13.82 18.14L13.45 21.19L10.55 21.19L10.18 18.14L8.95 17.62L6.53 19.52L4.48 17.47L6.38 15.05L5.86 13.82L2.81 13.45L2.81 10.55L5.86 10.18L6.38 8.95L4.48 6.53L6.53 4.48L8.95 6.38L10.18 5.86L10.55 2.81L13.45 2.81L13.82 5.86L15.05 6.38L17.47 4.48L19.52 6.53L17.62 8.95Z',
+    { cx: 12, cy: 12, r: 3 }
   ]
 };
 

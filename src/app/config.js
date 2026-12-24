@@ -1,13 +1,17 @@
 import { version } from '../../package.json';
 
+// name: identidade externa (título do documento, launcher).
+// brand: identidade dentro da aplicação (wordmark e textos), sempre em minúsculas.
 export const APP = Object.freeze({
-  name: 'BOOKLY',
+  name: 'Bookly',
+  brand: 'bookly',
   slogan: 'A tua biblioteca. Ao teu ritmo.',
   version
 });
 
 export const STORAGE = Object.freeze({
   preferencesKey: 'bookly:preferences',
+  userKey: 'bookly:user',
   dbName: 'bookly',
   dbVersion: 1
 });

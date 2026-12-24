@@ -5,3 +5,4 @@ dist/
 .env
 .env.*
 !.env.example
+/BOOKLY-claude.zip

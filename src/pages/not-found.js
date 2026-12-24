@@ -5,7 +5,7 @@ export function renderNotFound() {
   return h(
     'div',
     { class: 'page' },
-    PageHeader({ title: 'Página não encontrada', description: 'O endereço que abriste não existe no BOOKLY.' }),
+    PageHeader({ title: 'Página não encontrada', description: 'O endereço que abriste não existe no bookly.' }),
     h('a', { class: 'back-link', href: '#/' }, 'Voltar ao Início')
   );
 }

@@ -2,8 +2,9 @@
 // Uso: npm run check
 import fs from 'node:fs';
 import path from 'node:path';
+import { fileURLToPath } from 'node:url';
 
-const root = path.resolve(path.dirname(new URL(import.meta.url).pathname), '..');
+const root = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
 const errors = [];
 const fail = (message) => errors.push(message);
 const exists = (...parts) => fs.existsSync(path.join(root, ...parts));
@@ -27,7 +28,8 @@ for (const name of forbidden) if (allDeps[name]) fail(`Dependência proibida: ${
 const required = [
   'index.html', 'vite.config.js', 'public/favicon.svg', 'docs/architecture.md', 'src/main.js',
   'src/app', 'src/components', 'src/pages', 'src/modules/library', 'src/modules/reader',
-  'src/modules/audio', 'src/modules/personalization', 'src/services', 'src/styles'
+  'src/modules/audio', 'src/modules/personalization', 'src/modules/user',
+  'src/services', 'src/styles'
 ];
 for (const item of required) if (!exists(item)) fail(`Em falta: ${item}`);
 
@@ -37,6 +39,29 @@ for (const match of html.matchAll(/(?:src|href)="(\/[^"]+)"/g)) {
   const target = match[1].slice(1);
   if (!exists(target) && !exists('public', target)) fail(`index.html aponta para um ficheiro inexistente: ${match[1]}`);
 }
+
+// 3b. PWA: manifest e ícones
+const manifestPath = path.join(root, 'public', 'manifest.webmanifest');
+let manifest = {};
+if (!exists('public', 'manifest.webmanifest')) fail('Em falta: public/manifest.webmanifest');
+else {
+  try {
+    manifest = JSON.parse(fs.readFileSync(manifestPath, 'utf8'));
+    if (!manifest.name) fail('manifest.webmanifest: falta o campo "name".');
+    if (!manifest.display) fail('manifest.webmanifest: falta o campo "display".');
+  } catch (error) {
+    fail(`manifest.webmanifest inválido: ${error.message}`);
+  }
+}
+const icons = [
+  'public/icons/icon-192.png',
+  'public/icons/icon-512.png',
+  'public/icons/icon-maskable-512.png',
+  'public/icons/apple-touch-icon.png'
+];
+for (const icon of icons) if (!exists(icon)) fail(`Em falta: ${icon}`);
+if (!html.includes('manifest.webmanifest')) fail('index.html: falta a referência a manifest.webmanifest.');
+if (!html.includes('apple-touch-icon')) fail('index.html: falta a referência a apple-touch-icon.');
 
 // 4. Todos os imports relativos (JS e CSS) resolvem
 function walk(dir) {

@@ -4,6 +4,7 @@ import { Section } from '../components/section.js';
 import { EmptyState } from '../components/empty-state.js';
 import { icon } from '../components/icons.js';
 import { APP } from '../app/config.js';
+import { getUserName } from '../modules/user/index.js';
 
 const SHORTCUTS = [
   { href: '#/biblioteca', label: 'Minha biblioteca', icon: 'library' },
@@ -11,22 +12,31 @@ const SHORTCUTS = [
   { href: '#/estatisticas', label: 'Estatísticas', icon: 'bar-chart' }
 ];
 
+// Limites horários da saudação (hora local do dispositivo):
+//   05:00–11:59 → Bom dia
+//   12:00–17:59 → Boa tarde
+//   18:00–04:59 → Boa noite
+function greeting() {
+  const hour = new Date().getHours();
+  let periodo;
+  if (hour >= 5 && hour < 12) periodo = 'Bom dia';
+  else if (hour >= 12 && hour < 18) periodo = 'Boa tarde';
+  else periodo = 'Boa noite';
+
+  const nome = getUserName();
+  return nome ? `${periodo}, ${nome}!` : `${periodo}!`;
+}
+
 export function renderHome() {
+  const title = greeting();
+
   return h(
     'div',
     { class: 'page page--home' },
-    PageHeader({ title: 'Início', description: APP.slogan }),
+    PageHeader({ title, description: APP.slogan }),
     h(
       'div',
       { class: 'dashboard-grid' },
-      Section({
-        title: 'Continuar a ler',
-        wide: true,
-        children: EmptyState({
-          title: 'Ainda não há livros em leitura',
-          text: 'Quando a importação estiver disponível, o último livro que abrires aparece aqui.'
-        })
-      }),
       Section({
         title: 'Adicionados recentemente',
         children: EmptyState({
