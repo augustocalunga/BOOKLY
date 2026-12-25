@@ -254,7 +254,7 @@ function unzipSelected(zipBytes, wantedNames, limitsByName = {}) {
   try {
     return unzipSync(zipBytes, {
       filter(file) {
-        // fflate (v0.8.2): o filtro é avaliado por entrada do central directory e a
+        // fflate (v0.8.4): o filtro é avaliado por entrada do central directory e a
         // descompressão/leitura do payload só acontece para entradas em que o filtro devolve
         // true (ver node_modules/fflate/esm/browser.js: unzipSync). Entradas excluídas não
         // são descomprimidas para o resultado. Comprovado também por teste: payload comprimido
@@ -759,7 +759,9 @@ export async function importEpub(file, options = {}) {
   if (parsed.coverPath) {
     try {
       validateDeclaredEntrySafety(centralEntries, parsed.coverPath, MAX_COVER_BYTES, 'A capa do EPUB');
-      const coverEntries = unzipSelected(zipBytes, [parsed.coverPath]);
+      const coverEntries = unzipSelected(zipBytes, [parsed.coverPath], {
+        [parsed.coverPath]: { maxBytes: MAX_COVER_BYTES }
+      });
       const coverBytes = enforceDecompressedLimit(getEntry(coverEntries, parsed.coverPath), MAX_COVER_BYTES, 'A capa do EPUB');
       if (coverBytes) {
         const validated = validateCoverBytes(coverBytes, parsed.coverMimeType, parsed.coverPath);

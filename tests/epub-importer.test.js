@@ -1,7 +1,7 @@
 ﻿import test from 'node:test';
 import assert from 'node:assert/strict';
 import 'fake-indexeddb/auto';
-import { zipSync, strToU8 } from 'fflate';
+import { zipSync, strToU8, deflateSync, unzipSync } from 'fflate';
 
 import { closeDatabase, openDatabase, requestToPromise, transactionDone, STORES } from '../src/services/db.js';
 import { importEpub } from '../src/modules/library/importers/epub.js';
@@ -1018,4 +1018,289 @@ test('importEpub: rejeita entradas duplicadas críticas (container.xml)', async 
   ]);
   await assert.rejects(() => importEpub(makeEpubFile('dup.epub', bytes), { name, version: 2 }), (e) => e instanceof LibraryError && e.code === LIBRARY_ERROR_CODES.INVALID_FILE);
   assert.equal(await countStore(name, STORES.books), 0);
+});
+
+// --- ZIP64: helpers para arquivos ZIP64 realistas ---
+// Estrutura exigida pelo caminho ZIP64 do importador (listCentralDirectoryEntries
+// devolve entries: null): EOCD classico com campos sentinela (0xFFFF/0xFFFFFFFF),
+// ZIP64 EOCD locator (0x07064B50), ZIP64 EOCD record (0x06064B50) e entradas do
+// central directory com sentinelas + extra field ZIP64 (0x0001) quando pedido.
+
+function crc32Bytes(bytes) {
+  let c = 0xffffffff;
+  for (let i = 0; i < bytes.length; i++) {
+    c ^= bytes[i];
+    for (let j = 0; j < 8; j++) c = (c >>> 1) ^ (0xedb88320 & -(c & 1));
+  }
+  return (c ^ 0xffffffff) >>> 0;
+}
+
+function zip64LocalEntry(name, payload, method) {
+  const nameBytes = new TextEncoder().encode(name);
+  const local = new Uint8Array(30 + nameBytes.length + payload.length);
+  const dv = new DataView(local.buffer);
+  dv.setUint32(0, 0x04034b50, true);
+  dv.setUint16(4, 20, true);
+  dv.setUint16(6, 0, true);
+  dv.setUint16(8, method, true);
+  dv.setUint16(10, 0, true);
+  dv.setUint16(12, 0, true);
+  dv.setUint32(14, crc32Bytes(payload), true);
+  dv.setUint32(18, payload.length, true);
+  dv.setUint32(22, payload.length, true);
+  dv.setUint16(26, nameBytes.length, true);
+  dv.setUint16(28, 0, true);
+  local.set(nameBytes, 30);
+  local.set(payload, 30 + nameBytes.length);
+  return local;
+}
+
+function zip64CdEntry(name, method, payload, offset, zip64Sizes) {
+  // zip64Sizes: { usz, csz, off } com valores reais de 64 bits; os campos classicos
+  // de tamanho/offset ficam a sentinela 0xFFFFFFFF e os valores reais seguem no
+  // extra field ZIP64 (ID 0x0001), na ordem da especificacao: usz, csz, offset.
+  const nameBytes = new TextEncoder().encode(name);
+  const crc = crc32Bytes(payload);
+  let extra = new Uint8Array(0);
+  if (zip64Sizes) {
+    extra = new Uint8Array(4 + 24);
+    const edv = new DataView(extra.buffer);
+    edv.setUint16(0, 0x0001, true);
+    edv.setUint16(2, 24, true);
+    edv.setBigUint64(4, BigInt(zip64Sizes.usz), true);
+    edv.setBigUint64(12, BigInt(zip64Sizes.csz), true);
+    edv.setBigUint64(20, BigInt(zip64Sizes.off), true);
+  }
+  const usz = zip64Sizes ? zip64Sizes.usz : payload.length;
+  const csz = zip64Sizes ? zip64Sizes.csz : payload.length;
+  const h = new Uint8Array(46 + nameBytes.length + extra.length);
+  const dv = new DataView(h.buffer);
+  dv.setUint32(0, 0x02014b50, true);
+  dv.setUint16(4, 45, true);
+  dv.setUint16(6, 45, true);
+  dv.setUint16(8, 0, true);
+  dv.setUint16(10, method, true);
+  dv.setUint16(12, 0, true);
+  dv.setUint16(14, 0, true);
+  dv.setUint32(16, crc, true);
+  dv.setUint32(20, zip64Sizes ? 0xffffffff : csz, true);
+  dv.setUint32(24, zip64Sizes ? 0xffffffff : usz, true);
+  dv.setUint16(28, nameBytes.length, true);
+  dv.setUint16(30, extra.length, true);
+  dv.setUint16(32, 0, true);
+  dv.setUint16(34, 0, true);
+  dv.setUint16(36, 0, true);
+  dv.setUint32(38, 0, true);
+  dv.setUint32(42, zip64Sizes ? 0xffffffff : offset, true);
+  h.set(nameBytes, 46);
+  h.set(extra, 46 + nameBytes.length);
+  return h;
+}
+
+function makeZip64Archive(entries) {
+  // entries: [{ name, data: Uint8Array|string, method: 0|8, zip64?: bool, usz?, csz? }]
+  // 'mimetype' deve ser a primeira entrada (spec EPUB).
+  const encoded = entries.map((e) => ({
+    ...e,
+    payload: e.data instanceof Uint8Array ? e.data : new TextEncoder().encode(String(e.data))
+  }));
+  const locals = [];
+  const offsets = [];
+  let bodySize = 0;
+  for (const e of encoded) {
+    const l = zip64LocalEntry(e.name, e.payload, e.method ?? 0);
+    offsets.push(bodySize);
+    locals.push(l);
+    bodySize += l.length;
+  }
+  const cds = encoded.map((e, i) => zip64CdEntry(
+    e.name,
+    e.method ?? 0,
+    e.payload,
+    offsets[i],
+    e.zip64 ? { usz: e.usz, csz: e.csz, off: offsets[i] } : null
+  ));
+  let cdSize = 0;
+  for (const c of cds) cdSize += c.length;
+  const cdOffset = bodySize;
+
+  const z64 = new Uint8Array(56); // ZIP64 EOCD record
+  const zv = new DataView(z64.buffer);
+  zv.setUint32(0, 0x06064b50, true);
+  zv.setBigUint64(4, 44n, true);
+  zv.setUint16(12, 45, true);
+  zv.setUint16(14, 45, true);
+  zv.setUint32(16, 0, true);
+  zv.setUint32(20, 0, true);
+  zv.setBigUint64(24, BigInt(cds.length), true);
+  zv.setBigUint64(32, BigInt(cds.length), true);
+  zv.setBigUint64(40, BigInt(cdSize), true);
+  zv.setBigUint64(48, BigInt(cdOffset), true);
+
+  const locator = new Uint8Array(20); // ZIP64 EOCD locator
+  const lv = new DataView(locator.buffer);
+  lv.setUint32(0, 0x07064b50, true);
+  lv.setUint32(4, 0, true);
+  lv.setBigUint64(8, BigInt(cdOffset + cdSize), true);
+  lv.setUint32(16, 1, true);
+
+  const eocd = new Uint8Array(22); // EOCD classico com sentinelas
+  const ev = new DataView(eocd.buffer);
+  ev.setUint32(0, 0x06054b50, true);
+  ev.setUint16(4, 0, true);
+  ev.setUint16(6, 0, true);
+  ev.setUint16(8, 0xffff, true);
+  ev.setUint16(10, 0xffff, true);
+  ev.setUint32(12, 0xffffffff, true);
+  ev.setUint32(16, 0xffffffff, true);
+  ev.setUint16(20, 0, true);
+
+  const out = new Uint8Array(bodySize + cdSize + 56 + 20 + 22);
+  let p = 0;
+  for (const l of locals) { out.set(l, p); p += l.length; }
+  for (const c of cds) { out.set(c, p); p += c.length; }
+  out.set(z64, p); p += 56;
+  out.set(locator, p); p += 20;
+  out.set(eocd, p);
+  return out;
+}
+
+function zip64Garbage(n) {
+  const b = new Uint8Array(n);
+  for (let i = 0; i < n; i++) b[i] = (i * 7 + 13) & 0xff;
+  return b;
+}
+
+function makeZip64RatioBomb(totalBytes = 16 * 1024 * 1024) {
+  // Stream DEFLATE VÁLIDO e determinístico: assinatura PNG (8 bytes) + segmento
+  // pseudo-aleatório determinístico (xorshift32, incompressível) + zeros até
+  // totalBytes. O conteúdo insuflado começa por uma assinatura PNG válida, pelo
+  // que passaria no sniff de imagem, e o rácio (~255:1 para 16 MiB) fica acima do
+  // limite 200:1 do filtro e muito abaixo da guarda 1032:1 do fflate.
+  const incompressibleLen = 48 * 1024;
+  const content = new Uint8Array(totalBytes);
+  content.set([0x89, 0x50, 0x4e, 0x47, 0x0d, 0x0a, 0x1a, 0x0a], 0);
+  let x = 0x9e3779b9;
+  for (let i = 8; i < 8 + incompressibleLen; i++) {
+    x ^= x << 13; x >>>= 0;
+    x ^= x >>> 17;
+    x ^= x << 5; x >>>= 0;
+    content[i] = (x >>> 24) & 0xff;
+  }
+  return deflateSync(content);
+}
+
+function makeZip64Bytes({ opf, coverUsz, coverCsz, coverPayload, opfUsz, opfCsz, opfPayload } = {}) {
+  const container = `<?xml version="1.0"?><container version="1.0" xmlns="urn:oasis:names:tc:opendocument:xmlns:container"><rootfiles><rootfile full-path="OEBPS/content.opf" media-type="application/oebps-package+xml"/></rootfiles></container>`;
+  const entries = [
+    { name: 'mimetype', data: 'application/epub+zip', method: 0 },
+    { name: 'META-INF/container.xml', data: container, method: 0 }
+  ];
+  if (opfUsz != null) {
+    entries.push({ name: 'OEBPS/content.opf', data: opfPayload, method: 8, zip64: true, usz: opfUsz, csz: opfCsz });
+  } else {
+    entries.push({ name: 'OEBPS/content.opf', data: opf, method: 0 });
+  }
+  if (coverPayload) {
+    entries.push({ name: 'OEBPS/images/cover.jpg', data: coverPayload, method: 8, zip64: true, usz: coverUsz, csz: coverCsz });
+  }
+  return makeZip64Archive(entries);
+}
+
+test('importEpub: ZIP64 capa com tamanho declarado acima de 20 MiB é rejeitada; livro importa sem capa', async (t) => {
+  const name = createDbName('epub-zip64-cover-max');
+  t.after(async () => deleteDb(name));
+
+  const opf = `<?xml version="1.0"?><package xmlns="http://www.idpf.org/2007/opf"><metadata xmlns:dc="http://purl.org/dc/elements/1.1/"><dc:title>ZIP64 Max</dc:title><meta name="cover" content="cover-id"/></metadata><manifest><item id="cover-id" href="images/cover.jpg" media-type="image/jpeg"/></manifest></package>`;
+  // 24 MiB declarados (> 20 MiB), 128 KiB comprimidos (rácio 192: abaixo do limite
+  // de rácio 200 e da guarda 1032 do fflate — isola a verificação maxBytes do filtro).
+  const bytes = makeZip64Bytes({ opf, coverUsz: 24 * 1024 * 1024, coverCsz: 128 * 1024, coverPayload: zip64Garbage(128 * 1024) });
+
+  const result = await importEpub(makeEpubFile('zip64-max.epub', bytes), { name, version: 2 });
+  assert.equal(result.status, 'added');
+  assert.equal(result.book.title, 'ZIP64 Max');
+  assert.equal(await getBookCover(result.book.id, { name, version: 2 }), null);
+  assert.equal(await countStore(name, STORES.books), 1);
+  assert.equal(await countStore(name, STORES.covers), 0);
+});
+
+test('importEpub: ZIP64 capa com rácio de compressão suspeito é rejeitada; livro importa sem capa', async (t) => {
+  const name = createDbName('epub-zip64-cover-ratio');
+  t.after(async () => deleteDb(name));
+
+  const opf = `<?xml version="1.0"?><package xmlns="http://www.idpf.org/2007/opf"><metadata xmlns:dc="http://purl.org/dc/elements/1.1/"><dc:title>ZIP64 Ratio</dc:title><meta name="cover" content="cover-id"/></metadata><manifest><item id="cover-id" href="images/cover.jpg" media-type="image/jpeg"/></manifest></package>`;
+  // 16 MiB declarados (<= 20 MiB: maxBytes e o pós-check passam), payload DEFLATE
+  // VÁLIDO com rácio ~255:1 (> 200 e < 1032, com margem). O conteúdo insuflado tem
+  // exactamente 16 MiB e começa pela assinatura PNG — sem o limite de rácio do filtro,
+  // a capa seria descomprimida com sucesso, validada pelo sniff e GUARDADA, fazendo
+  // este teste falhar. É o verdadeiro teste de regressão da correcção de produção
+  // (limitsByName na extracção da capa); os payloads garbage dos outros testes são
+  // mascarados pelo try/catch, este não.
+  const coverPayload = makeZip64RatioBomb();
+  const bytes = makeZip64Bytes({ opf, coverUsz: 16 * 1024 * 1024, coverCsz: coverPayload.length, coverPayload });
+
+  const result = await importEpub(makeEpubFile('zip64-ratio.epub', bytes), { name, version: 2 });
+  assert.equal(result.status, 'added');
+  assert.equal(result.book.title, 'ZIP64 Ratio');
+  assert.equal(await getBookCover(result.book.id, { name, version: 2 }), null);
+  assert.equal(await countStore(name, STORES.books), 1);
+  assert.equal(await countStore(name, STORES.covers), 0);
+});
+
+test('importEpub: ZIP64 capa válida é extraída byte a byte com MIME correcto', async (t) => {
+  const name = createDbName('epub-zip64-cover-ok');
+  t.after(async () => deleteDb(name));
+
+  const pngMagic = new Uint8Array([0x89, 0x50, 0x4e, 0x47, 0x0d, 0x0a, 0x1a, 0x0a]);
+  const compressed = deflateSync(pngMagic);
+  const opf = `<?xml version="1.0"?><package xmlns="http://www.idpf.org/2007/opf"><metadata xmlns:dc="http://purl.org/dc/elements/1.1/"><dc:title>ZIP64 OK</dc:title><meta name="cover" content="cover-id"/></metadata><manifest><item id="cover-id" href="images/cover.jpg" media-type="image/png"/></manifest></package>`;
+  const bytes = makeZip64Bytes({ opf, coverUsz: pngMagic.length, coverCsz: compressed.length, coverPayload: compressed });
+
+  const result = await importEpub(makeEpubFile('zip64-ok.epub', bytes), { name, version: 2 });
+  assert.equal(result.status, 'added');
+  assert.equal(result.book.title, 'ZIP64 OK');
+  const cover = await getBookCover(result.book.id, { name, version: 2 });
+  assert.ok(cover);
+  assert.equal(cover.mimeType, 'image/png');
+  const stored = new Uint8Array(await cover.blob.arrayBuffer());
+  assert.deepEqual([...stored], [...pngMagic]);
+});
+
+test('importEpub ZIP64: filtro com limite rejeita a capa antes da descompressão (pré-alocação)', async () => {
+  const opf = `<?xml version="1.0"?><package xmlns="http://www.idpf.org/2007/opf"><metadata xmlns:dc="http://purl.org/dc/elements/1.1/"><dc:title>ZIP64 Prealloc</dc:title><meta name="cover" content="cover-id"/></metadata><manifest><item id="cover-id" href="images/cover.jpg" media-type="image/jpeg"/></manifest></package>`;
+  const COVER = 'OEBPS/images/cover.jpg';
+  const LIMIT = 20 * 1024 * 1024;
+  const bytes = makeZip64Bytes({ opf, coverUsz: 24 * 1024 * 1024, coverCsz: 128 * 1024, coverPayload: zip64Garbage(128 * 1024) });
+
+  // Controlo permissivo (equivalente ao código pré-correcção, sem limitsByName):
+  // o payload é deflate inválido, por isso a tentativa de descompressão lança erro —
+  // prova que este fixture seria descomprimido (new u8(su) é alocado antes do inflate)
+  // e que o teste é significativo.
+  assert.throws(() => unzipSync(bytes, { filter: () => true }));
+
+  // Filtro equivalente à correcção (limite 20 MiB): não lança e omite a capa —
+  // a entrada foi rejeitada ANTES da alocação/descompressão. Determinístico:
+  // baseado em erro e presença de chave, não em medições de memória.
+  const out = unzipSync(bytes, {
+    filter: (f) => f.name !== COVER || f.originalSize <= LIMIT
+  });
+  assert.equal(Object.prototype.hasOwnProperty.call(out, COVER), false);
+  assert.ok(out['mimetype']);
+  assert.ok(out['META-INF/container.xml']);
+  assert.ok(out['OEBPS/content.opf']);
+});
+
+test('importEpub: ZIP64 OPF com tamanho declarado acima de 8 MiB é rejeitado', async (t) => {
+  const name = createDbName('epub-zip64-opf-max');
+  t.after(async () => deleteDb(name));
+
+  // OPF declarado a 16 MiB (> 8 MiB) com 128 KiB de payload (rácio 128: isola o
+  // maxBytes do OPF; abaixo da guarda 1032 do fflate). O limite do OPF já existia —
+  // este teste trava o comportamento no caminho ZIP64 (entries: null, pré-scan inactivo).
+  const bytes = makeZip64Bytes({ opfPayload: zip64Garbage(128 * 1024), opfUsz: 16 * 1024 * 1024, opfCsz: 128 * 1024 });
+
+  await assert.rejects(() => importEpub(makeEpubFile('zip64-opf.epub', bytes), { name, version: 2 }), (e) => e instanceof LibraryError && e.code === LIBRARY_ERROR_CODES.INVALID_FILE);
+  assert.equal(await countStore(name, STORES.books), 0);
+  assert.equal(await countStore(name, STORES.files), 0);
+  assert.equal(await countStore(name, STORES.covers), 0);
 });
